@@ -65,3 +65,16 @@ outputs = keras.layers.Dense(10)(vectors)
 model = keras.Model(inputs, outputs)
 
 outputs = keras.layers.Dense(10)(vectors)
+
+# enhancing the model
+## using the optimizer to get best weight values
+learning_rate = 0.01
+optimizer = keras.optimizers.Adam(learning_rate=learning_rate)
+
+## using the loss so the optimizer knows best value to choose  
+loss = keras.losses.CategoricalCrossentropy(from_logits=True)
+
+## compiling the model 
+model.compile(optimizer=optimizer, loss=loss, metrics=['accuracy'])
+
+
