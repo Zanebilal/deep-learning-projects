@@ -9,6 +9,8 @@ from keras.applications.xception import Xception
 from keras.applications.xception import preprocess_input
 from keras.applications.xception import decode_predictions
 
+from keras.preprocessing.image import ImageDataGenerator
+
 # loading an image from disk
 
 ## constructing the path to the image 
@@ -20,19 +22,46 @@ img = load_img(full_name, target_size=(299,299))
 ## converting image to an array 
 x = np.array(img)
 
-# using the Xception model to predict the category of our image 
 
-## creating the model 
-model = Xception(weights='imagenet', input_shape=(299, 299, 3))
+# applying transfer learning to Xception model
 
-X = np.array([x])
+train_gen = ImageDataGenerator(preprocessing_function=preprocess_input)
 
-## processing the image 
-X = preprocess_input(X)
+## reding the images from the training data
+train_ds = train_gen.flow_from_directory(
+    './clothing-dataset-small/train',
+    target_size=(150, 150),
+    batch_size=32
+)
 
-## prediction
-pred = model.predict(X)
-print(pred.shape)  ## (1,1000) -- prob of there is 1000 classes our image may belong to
 
-## decoding the prediction -- knowing which top classes the image belongs to 
-print(decode_predictions(pred))   ## top class : jersey with probability 0.6819624
+val_gen = ImageDataGenerator(preprocessing_function=preprocess_input)
+
+## reding the images from the validation data
+val_ds = val_gen.flow_from_directory(
+    './clothing-dataset-small/validation',
+    target_size=(150, 150),
+    batch_size=32,
+    shuffle=False
+)
+
+## getting the vector presentation of the image from convolutional layers without getting into dense layer 
+base_model = Xception(
+    weights='imagenet',
+    include_top=False,
+    input_shape=(150, 150, 3)
+)
+
+base_model.trainable = False
+
+## creating the top layer from scratch (dense layer)
+inputs = keras.Input(shape=(150, 150, 3))
+base = base_model(inputs, training=False)
+
+## pooling a three-dimensional thing into a one-dimensional 
+vectors = keras.layers.GlobalAveragePooling2D()(base)
+outputs = keras.layers.Dense(10)(vectors)
+
+model = keras.Model(inputs, outputs)
+
+outputs = keras.layers.Dense(10)(vectors)
