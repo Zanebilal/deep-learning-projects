@@ -3,6 +3,9 @@ import tensorflow as keras
 
 import numpy as np
 
+import matplotlib.pyplot as plt
+
+
 from keras.utils import load_img
 
 from keras.applications.xception import Xception
@@ -25,19 +28,20 @@ x = np.array(img)
 
 # applying transfer learning to Xception model
 
+# Build image generator for training 
 train_gen = ImageDataGenerator(preprocessing_function=preprocess_input)
 
-## reding the images from the training data
+## reading the images from the training data
 train_ds = train_gen.flow_from_directory(
     './clothing-dataset-small/train',
     target_size=(150, 150),
     batch_size=32
 )
 
-
+# Build image generator for validation
 val_gen = ImageDataGenerator(preprocessing_function=preprocess_input)
 
-## reding the images from the validation data
+## reading the images from the validation data
 val_ds = val_gen.flow_from_directory(
     './clothing-dataset-small/validation',
     target_size=(150, 150),
@@ -45,37 +49,75 @@ val_ds = val_gen.flow_from_directory(
     shuffle=False
 )
 
-## getting the vector presentation of the image from convolutional layers without getting into dense layer 
-base_model = Xception(
-    weights='imagenet',
-    include_top=False,
-    input_shape=(150, 150, 3)
-)
-
-base_model.trainable = False
-
-## creating the top layer from scratch (dense layer)
-inputs = keras.Input(shape=(150, 150, 3))
-base = base_model(inputs, training=False)
-
-## pooling a three-dimensional thing into a one-dimensional 
-vectors = keras.layers.GlobalAveragePooling2D()(base)
-outputs = keras.layers.Dense(10)(vectors)
-
-model = keras.Model(inputs, outputs)
-
-outputs = keras.layers.Dense(10)(vectors)
 
 # enhancing the model
 ## using the optimizer to get best weight values
-learning_rate = 0.01
-optimizer = keras.optimizers.Adam(learning_rate=learning_rate)
+def make_model(learning_rate=0.01):
 
-## using the loss so the optimizer knows best value to choose  
-loss = keras.losses.CategoricalCrossentropy(from_logits=True)
+    ## getting the vector presentation of the image from convolutional layers without getting into dense layer 
+    base_model = Xception(
+    weights='imagenet',
+    include_top=False,
+    input_shape=(150, 150, 3)
+    )
 
-## compiling the model 
-model.compile(optimizer=optimizer, loss=loss, metrics=['accuracy'])
+    base_model.trainable = False
+    
+    ## creating the top layer from scratch (dense layer)
+    inputs = keras.Input(shape=(150, 150, 3))
+    base = base_model(inputs, training=False)
 
-# training the model 
-history = model.fit(train_ds, epochs=10, validation_data=val_ds)
+    ## pooling a three-dimensional thing into a one-dimensional 
+    vectors = keras.layers.GlobalAveragePooling2D()(base)
+    outputs = keras.layers.Dense(10)(vectors)
+
+    model = keras.Model(inputs, outputs)
+
+    outputs = keras.layers.Dense(10)(vectors)
+
+
+    optimizer = keras.optimizers.Adam(learning_rate=learning_rate)
+
+    ## using the loss so the optimizer knows best value to choose  
+    loss = keras.losses.CategoricalCrossentropy(from_logits=True)
+
+    ## compiling the model 
+    model.compile(optimizer=optimizer, loss=loss, metrics=['accuracy'])
+
+    return model
+
+
+## trying different learning rate values to get best accuracy value
+scores = {}
+
+for lr in [0.0001, 0.001, 0.01, 0.1]:
+    print(lr)
+
+    model = make_model(learning_rate=lr)
+    history = model.fit(train_ds, epochs=10, validation_data=val_ds)
+    scores[lr] = history.history
+
+    print()
+    print()
+
+## plotting the result in a graph for the training data
+for lr, hist in scores.items():
+    plt.plot(hist['accuracy'], label=lr)
+
+plt.xticks(np.arange(10))
+plt.legend()
+plt.show()
+
+## plotting the result in a graph for the validation data
+for lr, hist in scores.items():
+    plt.plot(hist['val_accuracy'], label=lr)
+
+plt.xticks(np.arange(10))
+plt.legend()
+plt.show()
+
+
+"""
+the value of 0.01 is better in the training data but it is worst in the validation data ==> 0.01 overfits 
+so best value for learning rate is 0.001 
+"""
