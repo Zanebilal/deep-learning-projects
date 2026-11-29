@@ -77,4 +77,5 @@ loss = keras.losses.CategoricalCrossentropy(from_logits=True)
 ## compiling the model 
 model.compile(optimizer=optimizer, loss=loss, metrics=['accuracy'])
 
-
+# training the model 
+history = model.fit(train_ds, epochs=10, validation_data=val_ds)
