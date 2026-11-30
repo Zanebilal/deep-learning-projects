@@ -121,3 +121,27 @@ plt.show()
 the value of 0.01 is better in the training data but it is worst in the validation data ==> 0.01 overfits 
 so best value for learning rate is 0.001 
 """
+
+## saving the model
+model.save_weights('model_v1.h5', save_format='h5')
+
+## implementing the modelcheckpoint callback  
+checkpoint = keras.callbacks.ModelCheckpoint(
+    'xception_v1_{epoch:02d}_{val_accuracy:.3f}.h5',
+    save_best_only=True,
+    monitor='val_accuracy',
+    mode='max'
+) 
+
+
+## training the model with a callback
+learning_rate = 0.001
+
+model = make_model(learning_rate=learning_rate)
+
+history = model.fit(
+    train_ds,
+    epochs=10,
+    validation_data=val_ds,
+    callbacks=[checkpoint]
+)
