@@ -52,7 +52,7 @@ val_ds = val_gen.flow_from_directory(
 
 # enhancing the model
 ## using the optimizer to get best weight values
-def make_model(learning_rate=0.01):
+def make_model(learning_rate=0.01, size_inner=100):
 
     ## getting the vector presentation of the image from convolutional layers without getting into dense layer 
     base_model = Xception(
@@ -69,12 +69,12 @@ def make_model(learning_rate=0.01):
 
     ## pooling a three-dimensional thing into a one-dimensional 
     vectors = keras.layers.GlobalAveragePooling2D()(base)
-    outputs = keras.layers.Dense(10)(vectors)
+
+    inner = keras.layers.Dense(size_inner, activation='relu')(vectors)
+
+    outputs = keras.layers.Dense(10)(inner)
 
     model = keras.Model(inputs, outputs)
-
-    outputs = keras.layers.Dense(10)(vectors)
-
 
     optimizer = keras.optimizers.Adam(learning_rate=learning_rate)
 
@@ -87,34 +87,28 @@ def make_model(learning_rate=0.01):
     return model
 
 
-## trying different learning rate values to get best accuracy value
+## trying different inner size values to get best accuracy value
+learning_rate = 0.001
+
 scores = {}
 
-for lr in [0.0001, 0.001, 0.01, 0.1]:
-    print(lr)
+for size in [10, 100, 1000]:
+    print(size)
 
-    model = make_model(learning_rate=lr)
+    model = make_model(learning_rate=learning_rate, size_inner=size)
     history = model.fit(train_ds, epochs=10, validation_data=val_ds)
-    scores[lr] = history.history
+    scores[size] = history.history
 
     print()
     print()
 
-## plotting the result in a graph for the training data
-for lr, hist in scores.items():
-    plt.plot(hist['accuracy'], label=lr)
+## plotting the results in a graph 
+for size, hist in scores.items():
+    plt.plot(hist['val_accuracy'], label=('val=%s' % size))
 
 plt.xticks(np.arange(10))
+plt.yticks([0.78, 0.80, 0.82, 0.825, 0.83])
 plt.legend()
-plt.show()
-
-## plotting the result in a graph for the validation data
-for lr, hist in scores.items():
-    plt.plot(hist['val_accuracy'], label=lr)
-
-plt.xticks(np.arange(10))
-plt.legend()
-plt.show()
 
 
 """
