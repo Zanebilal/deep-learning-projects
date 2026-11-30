@@ -52,7 +52,7 @@ val_ds = val_gen.flow_from_directory(
 
 # enhancing the model
 ## using the optimizer to get best weight values
-def make_model(learning_rate=0.01, size_inner=100):
+def make_model(learning_rate=0.01, size_inner=100, droprate=0.5):
 
     ## getting the vector presentation of the image from convolutional layers without getting into dense layer 
     base_model = Xception(
@@ -72,7 +72,10 @@ def make_model(learning_rate=0.01, size_inner=100):
 
     inner = keras.layers.Dense(size_inner, activation='relu')(vectors)
 
-    outputs = keras.layers.Dense(10)(inner)
+    ## adding a dropout layer 
+    drop = keras.layers.Dropout(droprate)(inner)
+
+    outputs = keras.layers.Dense(10)(drop)
 
     model = keras.Model(inputs, outputs)
 
@@ -87,34 +90,34 @@ def make_model(learning_rate=0.01, size_inner=100):
     return model
 
 
-## trying different inner size values to get best accuracy value
+## trying different droprate values to get best accuracy value
 learning_rate = 0.001
+size = 100
 
 scores = {}
 
-for size in [10, 100, 1000]:
-    print(size)
+for droprate in [0.0, 0.2, 0.5, 0.8]:
+    print(droprate)
 
-    model = make_model(learning_rate=learning_rate, size_inner=size)
-    history = model.fit(train_ds, epochs=10, validation_data=val_ds)
-    scores[size] = history.history
+    model = make_model(
+        learning_rate=learning_rate,
+        size_inner=size,
+        droprate=droprate
+    )
+
+    history = model.fit(train_ds, epochs=30, validation_data=val_ds)
+    scores[droprate] = history.history
 
     print()
     print()
 
-## plotting the results in a graph 
-for size, hist in scores.items():
-    plt.plot(hist['val_accuracy'], label=('val=%s' % size))
 
-plt.xticks(np.arange(10))
-plt.yticks([0.78, 0.80, 0.82, 0.825, 0.83])
+for droprate, hist in scores.items():
+    plt.plot(hist['val_accuracy'], label=('val=%s' % droprate))
+
+plt.ylim(0.78, 0.86)
 plt.legend()
 
-
-"""
-the value of 0.01 is better in the training data but it is worst in the validation data ==> 0.01 overfits 
-so best value for learning rate is 0.001 
-"""
 
 ## saving the model
 model.save_weights('model_v1.h5', save_format='h5')
