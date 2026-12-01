@@ -28,13 +28,19 @@ x = np.array(img)
 
 # applying transfer learning to Xception model
 
+input_size = 299
+
 # Build image generator for training 
-train_gen = ImageDataGenerator(preprocessing_function=preprocess_input)
+train_gen = ImageDataGenerator(
+    preprocessing_function=preprocess_input, 
+    shear_range=10,
+    zoom_range=0.1,
+    horizontal_flip=True)
 
 ## reading the images from the training data
 train_ds = train_gen.flow_from_directory(
     './clothing-dataset-small/train',
-    target_size=(150, 150),
+    target_size=(input_size, input_size),
     batch_size=32
 )
 
@@ -44,7 +50,7 @@ val_gen = ImageDataGenerator(preprocessing_function=preprocess_input)
 ## reading the images from the validation data
 val_ds = val_gen.flow_from_directory(
     './clothing-dataset-small/validation',
-    target_size=(150, 150),
+    target_size=(input_size, input_size),
     batch_size=32,
     shuffle=False
 )
@@ -52,19 +58,19 @@ val_ds = val_gen.flow_from_directory(
 
 # enhancing the model
 ## using the optimizer to get best weight values
-def make_model(learning_rate=0.01, size_inner=100, droprate=0.5):
+def make_model(input_size = 150 , learning_rate=0.01, size_inner=100, droprate=0.5):
 
     ## getting the vector presentation of the image from convolutional layers without getting into dense layer 
     base_model = Xception(
     weights='imagenet',
     include_top=False,
-    input_shape=(150, 150, 3)
+    input_shape=(input_size, input_size , 3)
     )
 
     base_model.trainable = False
     
     ## creating the top layer from scratch (dense layer)
-    inputs = keras.Input(shape=(150, 150, 3))
+    inputs = keras.Input(shape=(input_size, input_size, 3))
     base = base_model(inputs, training=False)
 
     ## pooling a three-dimensional thing into a one-dimensional 
@@ -90,41 +96,11 @@ def make_model(learning_rate=0.01, size_inner=100, droprate=0.5):
     return model
 
 
-## trying different droprate values to get best accuracy value
-learning_rate = 0.001
-size = 100
 
-scores = {}
-
-for droprate in [0.0, 0.2, 0.5, 0.8]:
-    print(droprate)
-
-    model = make_model(
-        learning_rate=learning_rate,
-        size_inner=size,
-        droprate=droprate
-    )
-
-    history = model.fit(train_ds, epochs=30, validation_data=val_ds)
-    scores[droprate] = history.history
-
-    print()
-    print()
-
-
-for droprate, hist in scores.items():
-    plt.plot(hist['val_accuracy'], label=('val=%s' % droprate))
-
-plt.ylim(0.78, 0.86)
-plt.legend()
-
-
-## saving the model
-model.save_weights('model_v1.h5', save_format='h5')
 
 ## implementing the modelcheckpoint callback  
 checkpoint = keras.callbacks.ModelCheckpoint(
-    'xception_v1_{epoch:02d}_{val_accuracy:.3f}.h5',
+    'xception_v4_1_{epoch:02d}_{val_accuracy:.3f}.h5',
     save_best_only=True,
     monitor='val_accuracy',
     mode='max'
@@ -132,13 +108,19 @@ checkpoint = keras.callbacks.ModelCheckpoint(
 
 
 ## training the model with a callback
-learning_rate = 0.001
+learning_rate = 0.0005
+size = 100
+droprate = 0.2
 
-model = make_model(learning_rate=learning_rate)
+model = make_model(input_size=input_size,
+    learning_rate=learning_rate,
+    size_inner=size,
+    droprate=droprate,
+    learning_rate=learning_rate)
 
 history = model.fit(
     train_ds,
-    epochs=10,
+    epochs=50,
     validation_data=val_ds,
     callbacks=[checkpoint]
 )
