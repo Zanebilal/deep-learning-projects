@@ -115,8 +115,7 @@ droprate = 0.2
 model = make_model(input_size=input_size,
     learning_rate=learning_rate,
     size_inner=size,
-    droprate=droprate,
-    learning_rate=learning_rate)
+    droprate=droprate)
 
 history = model.fit(
     train_ds,
@@ -124,3 +123,16 @@ history = model.fit(
     validation_data=val_ds,
     callbacks=[checkpoint]
 )
+
+# testing the model in the test dataset 
+test_img_path = 'clothing-dataset-small/test/pants/c8d21106-bbdb-4e8d-83e4-bf3d14e54c16.jpg'
+
+## loading the image 
+test_img = load_img(test_img_path, target_size=(299, 299))
+## converting the image into a numpy array 
+x = np.array(test_img)
+X = np.array([x])
+
+X = preprocess_input(X)
+pred = model.predict(X)
+print(pred)
