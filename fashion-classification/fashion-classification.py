@@ -125,7 +125,21 @@ history = model.fit(
 )
 
 # testing the model in the test dataset 
-test_img_path = 'clothing-dataset-small/test/pants/c8d21106-bbdb-4e8d-83e4-bf3d14e54c16.jpg'
+
+
+# Create image generator for test data
+test_gen = ImageDataGenerator(preprocessing_function=preprocess_input)
+
+# Path of test images directory
+test_imgs_dir = './clothing-dataset-small/test'
+
+# Load in test images to generator
+test_ds = test_gen.flow_from_directory(directory=test_imgs_dir,
+                                       target_size=(299,299),
+                                       batch_size=32,
+                                       shuffle=False)
+
+test_img_path = './clothing-dataset-small/test/pants/c8d21106-bbdb-4e8d-83e4-bf3d14e54c16.jpg'
 
 ## loading the image 
 test_img = load_img(test_img_path, target_size=(299, 299))
@@ -133,6 +147,7 @@ test_img = load_img(test_img_path, target_size=(299, 299))
 x = np.array(test_img)
 X = np.array([x])
 
+## preparing the image 
 X = preprocess_input(X)
 pred = model.predict(X)
 print(pred)
